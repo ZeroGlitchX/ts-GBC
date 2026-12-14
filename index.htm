@@ -147,19 +147,12 @@
                     <div id="state-message" role="status">F5 quick save · F8 quick load</div>
                 </div>
                 <div class="row">
-                    <label for="gamepad-device">
+                    <h2>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 5l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-5 5-5zM6 11h4M8 9v4M15 12h.3M18 10h.3"/></svg>
                         Gamepad
-                    </label>
-                    <select id="gamepad-device" disabled><option>Not connected</option></select>
-                </div>
-                <div class="row" id="layout-row" hidden>
-                    <label for="gamepad-layout">Button layout</label>
-                    <select id="gamepad-layout"><option value="gameboy">Game Boy</option><option value="nes">NES compatible</option></select>
-                </div>
-                <div class="row" id="swap-row" hidden>
-                    <label for="swap-primary">Swap primary A/B</label>
-                    <input type="checkbox" id="swap-primary">
+                    </h2>
+                    <span id="gamepad" role="status">Not connected</span>
+                    <button id="pad-setup" type="button" aria-haspopup="dialog" aria-controls="pad-dialog">Set up</button>
                 </div>
             </div>
 
@@ -177,6 +170,42 @@
             </div>
         </section>
     </main>
+    <dialog id="pad-dialog" aria-labelledby="pad-heading">
+        <div class="eyebrow"><i aria-hidden="true"></i>Player 1</div>
+        <h2 id="pad-heading">Gamepad setup</h2>
+        <div id="pad-options">
+            <label for="pad-select">Controller</label>
+            <select id="pad-select"></select>
+            <div class="row" id="layout-row" hidden>
+                <label for="gamepad-layout">Button layout</label>
+                <select id="gamepad-layout"><option value="gameboy">Game Boy</option><option value="nes">NES compatible</option></select>
+            </div>
+            <div class="row" id="swap-row" hidden>
+                <label for="swap-primary">Swap primary A/B</label>
+                <input type="checkbox" id="swap-primary">
+            </div>
+        </div>
+        <div class="pad-monitor">
+            <strong id="pad-name">No controller detected</strong>
+            <span id="pad-signal"></span>
+        </div>
+        <p id="pad-help" role="status"></p>
+        <div id="bindings" aria-label="Button assignments"></div>
+        <div class="pad-footer" id="pad-actions">
+            <button id="pad-test">Test buttons</button>
+            <button id="pad-defaults">Restore defaults</button>
+            <button id="pad-done">Done</button>
+        </div>
+        <div id="button-test" hidden>
+            <div id="test-results" aria-label="Button test results"></div>
+            <div class="pad-footer">
+                <button id="test-cancel">Cancel</button>
+                <button id="test-back">Back</button>
+                <button id="test-skip">Skip</button>
+                <button id="test-apply" hidden>Apply</button>
+            </div>
+        </div>
+    </dialog>
     <script type="module" src="./dist/main.js"></script>
 </body>
 </html>

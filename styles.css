@@ -611,7 +611,7 @@ select, #native-color {
     font-size: 14px;
     text-overflow: ellipsis;
 }
-#gamepad-device:disabled, #native-color {
+#native-color {
     border: 0;
     appearance: none;
     text-align: right;
@@ -638,7 +638,6 @@ select, #native-color {
 .state-controls button:enabled:active { transform: translateY(1px); }
 #state-message { margin: 5px 0 3px 30px; font-size: 13px; color: var(--muted); }
 #state-message.error { color: var(--accent); }
-#swap-row label, #layout-row label { padding-left: 30px; font-size: 14px; font-weight: normal; }
 #swap-primary { width: 19px; height: 19px; accent-color: var(--accent); }
 #debug-toggle { font-size: 13px; color: var(--muted); min-height: 36px; }
 #debug-toggle i {
@@ -748,4 +747,118 @@ dl div:first-child kbd { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; }
+}
+
+/* Gamepad setup */
+#gamepad {
+    margin-left: auto;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 14px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+#pad-setup, .pad-footer button, #bindings button {
+    background: var(--key);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    box-shadow: 0 1.5px var(--shadow);
+    font-weight: 600;
+}
+#pad-setup { flex: none; padding: 7px 11px; font-size: 13px; }
+#pad-setup:hover, #bindings button:hover, .pad-footer button:enabled:hover { color: var(--accent); }
+#pad-dialog {
+    box-sizing: border-box;
+    width: min(446px, 94vw);
+    max-height: 93svh;
+    padding: clamp(18px, 5vw, 28px);
+    background: linear-gradient(140deg, var(--page));
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 18px;
+    box-shadow: inset 0 1px #fff4, 0 18px 60px #07081557;
+    overscroll-behavior: contain;
+}
+#pad-dialog::backdrop { background: #080b14a6; }
+#pad-heading { margin: 6px 0 16px; font-size: 30px; font-weight: 900; font-style: italic; line-height: 1.15; letter-spacing: -.05em; }
+#pad-dialog label { font-size: 14px; font-weight: bold; }
+#pad-dialog #gamepad-layout { font-size: 14px; width: auto; }
+#pad-dialog select {
+    font: inherit;
+    color: inherit;
+    background: var(--field);
+    padding: 8px;
+    border: 1px solid var(--edge);
+    border-radius: 7px;
+}
+#pad-dialog .row { margin: 4px 0 12px; }
+#pad-select { display: block; max-width: 100%; width: 100%; margin: 10px 0 14px; }
+.pad-monitor {
+    display: grid;
+    gap: 5px;
+    background: #17191f;
+    color: #ededef;
+    border: 3px solid #2b2c32;
+    border-radius: 9px;
+    padding: 11px 13px;
+    box-shadow: inset 0 3px 9px #0008, 0 1px #fff5;
+    font: 13px/1.4 var(--mono);
+    overflow-wrap: anywhere;
+}
+#pad-signal { color: #ffcf85; }
+#pad-help { font-size: 14px; line-height: 1.4; margin: 14px 0; }
+#bindings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#bindings button {
+    min-height: 39px;
+    padding: 5px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    font-size: 14px;
+}
+#bindings small { text-align: right; overflow-wrap: anywhere; font: 12px var(--mono); color: var(--muted); }
+#bindings .held { background: #b71026; color: white; border-color: #8b0818; }
+#bindings .held small, #bindings .held:hover { color: white; }
+#bindings [aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pad-footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-top: 18px; }
+.pad-footer button { padding: 10px 14px; font-size: 14px; }
+#pad-done, #test-apply { color: white; background: linear-gradient(#ee2a40, #bd0b21); border-color: #96061b; min-width: 88px; }
+#test-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; }
+#test-results > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--field);
+    padding: 8px;
+    border: 1px solid var(--edge);
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+}
+#test-results small { color: var(--muted); font: 13px var(--mono); }
+#test-results [aria-current="step"] { background: #b71026; color: white; border-color: #8b0818; }
+#test-results [aria-current="step"] small { color: inherit; }
+@media (max-width: 430px) {
+    .pad-footer button { padding-inline: 8px; font-size: 13px; }
+    #pad-done, #test-apply { min-width: 0; }
+    #test-results > div { font-size: 13px; padding-inline: 6px; }
+}
+@media (max-width: 380px) {
+    #bindings button { padding-inline: 5px; font-size: 13px; }
+    #bindings small { font-size: 11px; }
+    #pad-actions { gap: 4px; }
+    #pad-actions button { padding-inline: 4px; font-size: 12px; flex: auto; }
+    #gamepad { font-size: 12px; }
+}
+@media (max-height: 800px) {
+    #pad-dialog { padding-block: 17px; }
+    #pad-heading { margin-bottom: 9px; font-size: 26px; }
+    #pad-dialog .row { margin-bottom: 7px; }
+    #pad-select { margin: 9px 0 10px; }
+    #pad-help { margin-block: 9px; }
+    #bindings { gap: 6px 8px; }
+    #bindings button { min-height: 36px; }
+    .pad-footer { margin-top: 13px; }
 }

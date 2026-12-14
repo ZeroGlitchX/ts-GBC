@@ -145,7 +145,11 @@ The lighthouse scene on the standby screen previews your selection. A saved choi
 
 ### Gamepads
 
-Press a button to make a connected controller visible to the browser. Use **Gamepad** to choose between connected devices. The layout and **Swap primary A/B** preference are remembered by controller ID.
+Press a button on each controller, then open **Gamepad → Set up**. **Automatic** follows the last pad used. Pin a device to keep that selection across reconnects. Setup pauses a running game and keeps the selected controller fixed during a test.
+
+Select a slot and press a control to reassign it. An occupied input trades places with the old assignment. **Test buttons** walks through the directions, A, B, Select, Start and both shoulders. Release each control before the next, use **Back** to retry or **Skip** for a missing shoulder, then **Apply** to accept the draft. You can assign shoulders manually.
+
+**Done** returns to the game. The browser remembers the layout and **Swap primary A/B** by controller ID. Each layout and swap setting keeps its own custom mapping. **Restore defaults** restores the active preset.
 
 | Layout | A | B |
 | --- | --- | --- |
@@ -184,6 +188,8 @@ ts-gbc/
 │   ├── saveState.ts       # Binary checkpoint format and validation
 │   ├── display.ts         # RGB555 conversion and DMG palettes
 │   ├── standby.ts         # Lighthouse scene and palette preview
+│   ├── padSetup.ts        # Device selection, live monitor and guided test
+│   ├── padBindings.ts     # Per-controller input mapping
 │   ├── gamepads.ts        # Game Boy and NES-compatible gamepad layouts
 │   ├── cartridge.ts       # Prepare cartridge metadata and memory
 │   ├── gameboyHeader.ts   # Cartridge header fields

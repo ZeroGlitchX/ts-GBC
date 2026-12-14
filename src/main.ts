@@ -1,7 +1,8 @@
 import { BrowserHost } from './browser.js';
 import { presets } from './display.js';
 import { Button } from './gameboy.js';
-import { buttonMask, padButtons } from './gamepads.js';
+import { setupGamepads } from './padSetup.js';
+import { padButtons } from './gamepads.js';
 import { MapperType } from './mappers/mapperTypes.js';
 
 function element<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -26,6 +27,7 @@ class EmulatorUI {
     private readonly shortcuts = this.feedback.textContent;
     private stateAction = 0;
     private debugFrame = 0;
+    private readonly mappedPad: () => number;
     private loadRequest = 0;
 
     constructor() {
@@ -36,7 +38,16 @@ class EmulatorUI {
         this.setupFilters();
         this.setupVolume();
         this.setupStates();
-        this.setupGamepads();
+        const toggle = () => {
+            this.host.togglePause();
+            this.updatePlayback();
+        };
+        this.mappedPad = setupGamepads({
+            pads: this.host.gamepads,
+            running: () => this.host.running && !this.host.paused,
+            suspend: toggle,
+            resume: () => { if (this.host.paused) toggle(); }
+        });
 
         const input = element<HTMLInputElement>('#rom-file');
         for (const selector of ['#load-rom', '#open-screen']) {
@@ -342,42 +353,6 @@ class EmulatorUI {
         slider.addEventListener('pointerup', () => this.focusGame());
     }
 
-    private setupGamepads() {
-        const pads = this.host.gamepads;
-        const device = element<HTMLSelectElement>('#gamepad-device');
-        const layout = element<HTMLSelectElement>('#gamepad-layout');
-        const swap = element<HTMLInputElement>('#swap-primary');
-        const refresh = () => {
-            device.replaceChildren();
-            for (const [index, name] of pads.devices) {
-                const slot = `Gamepad ${index + 1}`;
-                const label = name && pads.devices.size > 1 ? `${slot} · ${name}` : name || slot;
-                device.add(new Option(label, String(index)));
-            }
-            if (pads.active === null) device.add(new Option('Not connected', ''));
-            else device.value = String(pads.active);
-            device.disabled = pads.devices.size < 2;
-            element('#layout-row').hidden = pads.active === null;
-            element('#swap-row').hidden = pads.active === null || pads.layout !== 'gameboy';
-            swap.checked = pads.swapPrimary;
-            layout.value = pads.layout;
-        };
-        device.addEventListener('change', () => {
-            pads.select(Number(device.value));
-            this.focusGame();
-        });
-        layout.addEventListener('change', () => {
-            pads.setLayout(layout.value === 'nes' ? 'nes' : 'gameboy');
-            this.focusGame();
-        });
-        swap.addEventListener('change', () => {
-            pads.setSwapPrimary(swap.checked);
-            this.focusGame();
-        });
-        pads.addEventListener('change', refresh);
-        refresh();
-    }
-
     private async load(file: File) {
         const request = ++this.loadRequest;
         this.setStatus('Loading…');
@@ -420,7 +395,7 @@ class EmulatorUI {
         const pressed = (button: number) => machine.buttons & button ? 1 : 0;
         const buttons = pad?.buttons.flatMap((button, i) => button.pressed ? [i] : []);
         const axes = pad?.axes.map((value, i) => `${i}=${value.toFixed(2)}`);
-        const mask = pad ? buttonMask(pad, gamepads.layout, gamepads.swapPrimary) : 0;
+        const mask = this.mappedPad();
         const mapped = padButtons.filter(name => mask & Button[name]);
         const text = [
             pad ? `Raw buttons: ${buttons?.join(', ') || '—'}   Axes: ${axes?.join(', ') || '—'}` : 'No gamepad detected',

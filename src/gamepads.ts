@@ -1,4 +1,5 @@
 import { Button } from './gameboy.js';
+import { bindings, maskFor, readInputs } from './padBindings.js';
 
 export type PadLayout = 'gameboy' | 'nes';
 
@@ -6,19 +7,7 @@ export type PadLayout = 'gameboy' | 'nes';
 export const padButtons = Object.keys(Button) as (keyof typeof Button)[];
 
 export function buttonMask(pad: Gamepad, layout: PadLayout, swapPrimary = false) {
-    const held = (index: number) => pad.buttons[index]?.pressed ?? false;
-    const [x = 0, y = 0] = pad.axes;
-    const aFirst = layout === 'nes' || swapPrimary;
-    let mask = 0;
-    if (held(15) || x > 0.5) mask |= Button.right;
-    if (held(14) || x < -0.5) mask |= Button.left;
-    if (held(12) || y < -0.5) mask |= Button.up;
-    if (held(13) || y > 0.5) mask |= Button.down;
-    if (held(aFirst ? 0 : 1) || held(3)) mask |= Button.a;
-    if (held(aFirst ? 1 : 0) || held(2)) mask |= Button.b;
-    if (held(8) || held(10)) mask |= Button.select;
-    if (held(9) || held(11)) mask |= Button.start;
-    return mask;
+    return maskFor(bindings(pad, "", layout === 'nes' || swapPrimary), readInputs(pad));
 }
 
 export class BrowserGamepads extends EventTarget {
@@ -27,14 +16,16 @@ export class BrowserGamepads extends EventTarget {
     layout: PadLayout = 'gameboy';
     swapPrimary = false;
     private mask = 0;
+    // The handheld supplies the filtered mask while its setup UI owns the device.
+    readConfigured?: () => number;
 
     constructor(private host: Window, private onInput: (mask: number) => void) {
         super();
         for (const pad of this.listPads()) {
             if (pad?.connected) this.connect(pad);
         }
-        host.addEventListener('gamepadconnected', event => this.connect(event.gamepad));
-        host.addEventListener('gamepaddisconnected', event => this.disconnect(event.gamepad.index));
+        host.addEventListener('gamepadconnected', event => event.gamepad ? this.connect(event.gamepad) : this.sample());
+        host.addEventListener('gamepaddisconnected', event => event.gamepad ? this.disconnect(event.gamepad.index) : this.sample());
     }
 
     private listPads(): (Gamepad | null)[] {
@@ -115,6 +106,7 @@ export class BrowserGamepads extends EventTarget {
     }
 
     poll() {
+        if (this.readConfigured) return this.applyMask(this.readConfigured());
         const pad = this.sample();
         this.applyMask(pad ? buttonMask(pad, this.layout, this.swapPrimary) : 0);
     }
