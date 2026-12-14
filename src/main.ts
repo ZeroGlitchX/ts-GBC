@@ -15,6 +15,7 @@ class EmulatorUI {
     private readonly host = new BrowserHost(this.canvas);
     private readonly pause = element<HTMLButtonElement>('#pause-btn');
     private readonly reset = element<HTMLButtonElement>('#reset-btn');
+    private readonly eject = element<HTMLButtonElement>('#eject');
     private readonly status = element('#info-status');
     private readonly debug = element('#debug-toggle');
     private readonly overlay = element('#joypad-debug');
@@ -29,8 +30,10 @@ class EmulatorUI {
 
     constructor() {
         this.setupTheme();
+        this.canvas.addEventListener('blur', () => this.canvas.classList.remove('play-focus'));
         this.setupButtons();
         this.setupPalette();
+        this.setupFilters();
         this.setupVolume();
         this.setupStates();
         this.setupGamepads();
@@ -60,6 +63,25 @@ class EmulatorUI {
             else this.setStatus('Invalid file type', true);
         });
 
+        this.eject.addEventListener('click', () => {
+            this.loadRequest++;
+            if (!this.host.eject()) {
+                this.setStatus('Could not save the current cartridge. Eject cancelled.', true);
+                return;
+            }
+            this.eject.hidden = this.pause.disabled = this.reset.disabled = true;
+            element('#open-screen').hidden = element('#hint').hidden = false;
+            element('#metadata').hidden = true;
+            const title = element('#info-title');
+            title.textContent = 'No ROM loaded';
+            title.removeAttribute('title');
+            element('#info-mode').textContent = element('#info-type').textContent = '';
+            this.slot.value = '1';
+            this.clearStateMessage();
+            this.updatePalette();
+            this.updatePlayback();
+            element('#load-rom').focus({ preventScroll: true });
+        });
         this.pause.addEventListener('click', () => {
             this.host.togglePause();
             this.updatePlayback();
@@ -79,8 +101,13 @@ class EmulatorUI {
         });
     }
 
+    private focusCanvas() {
+        this.canvas.classList.add('play-focus');
+        this.canvas.focus({ preventScroll: true });
+    }
+
     private focusGame() {
-        if (this.host.running && !this.host.paused) this.canvas.focus({ preventScroll: true });
+        if (this.host.running && !this.host.paused) this.focusCanvas();
     }
 
     private setStatus(text: string, error = false) {
@@ -92,10 +119,11 @@ class EmulatorUI {
         const paused = this.host.paused;
         element('#pause-btn span').textContent = paused ? 'Resume' : 'Pause';
         element('#pause-btn path').setAttribute('d', paused ? 'M7 5l11 7-11 7z' : 'M8 5v14M16 5v14');
-        this.setStatus(paused ? 'Paused' : 'Running');
-        element('.station').dataset.state = paused ? 'paused' : 'running';
+        const state = !this.host.running ? 'idle' : paused ? 'paused' : 'running';
+        this.setStatus(state[0].toUpperCase() + state.slice(1));
+        element('.station').dataset.state = state;
         this.focusGame();
-        if (!paused) element('.handheld').scrollIntoView({ block: 'nearest' });
+        if (state === 'running') element('.handheld').scrollIntoView({ block: 'nearest' });
     }
 
     private setupTheme() {
@@ -105,7 +133,7 @@ class EmulatorUI {
             document.documentElement.dataset.theme = dark ? 'dark' : 'light';
             button.setAttribute('aria-pressed', String(dark));
             button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-            themeColor.content = dark ? '#201e30' : '#e5e2ed';
+            themeColor.content = dark ? '#22242c' : '#e5e6ea';
         }
         try { apply(localStorage.getItem('gb_theme') === 'dark'); } catch { /* Keep the page default. */ }
         button.addEventListener('click', event => {
@@ -114,6 +142,16 @@ class EmulatorUI {
             try { localStorage.setItem('gb_theme', dark ? 'dark' : 'light'); } catch { /* Session only. */ }
             if (event.detail) this.focusGame();
         });
+    }
+
+    private setupFilters() {
+        const lcd = element('.lcd');
+        const filters = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+        filters.forEach(button => button.addEventListener('click', event => {
+            lcd.dataset.display = button.dataset.mode;
+            filters.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+            if (event.detail) this.focusGame();
+        }));
     }
 
     private setupPalette() {
@@ -151,11 +189,16 @@ class EmulatorUI {
     private setupButtons() {
         const pad = element('.dpad');
         const buttons = padButtons.map(name => ({
-            node: element<HTMLButtonElement>(`[data-key="${name}"]`), mask: Button[name]
+            node: element<HTMLButtonElement>(`[data-key="${name}"]`),
+            key: element(`kbd[data-control="${name}"]`),
+            mask: Button[name]
         }));
         this.host.onButtonsChanged = pressed => {
-            for (const { node, mask } of buttons) {
-                node.setAttribute('aria-pressed', String(!!(pressed & mask)));
+            if (pressed && document.activeElement === this.canvas) this.canvas.classList.add('play-focus');
+            for (const { node, key, mask } of buttons) {
+                const held = !!(pressed & mask);
+                node.setAttribute('aria-pressed', String(held));
+                key.classList.toggle('held', held);
             }
         };
         this.host.onButtonsChanged(0);
@@ -165,7 +208,7 @@ class EmulatorUI {
             node.addEventListener('pointerdown', event => {
                 if (event.button !== 0) return;
                 event.preventDefault();
-                this.canvas.focus({ preventScroll: true });
+                this.focusCanvas();
                 node.setPointerCapture(event.pointerId);
                 this.host.setPointer(event.pointerId, read(event));
             });
@@ -229,7 +272,7 @@ class EmulatorUI {
 
     private clearStateMessage() {
         this.stateAction++;
-        this.slot.disabled = this.save.disabled = this.restore.disabled = false;
+        this.slot.disabled = this.save.disabled = this.restore.disabled = !this.host.running;
         this.feedback.textContent = this.shortcuts;
         this.feedback.classList.remove('error');
     }
@@ -264,8 +307,10 @@ class EmulatorUI {
         const { audio } = this.host;
         const slider = element<HTMLInputElement>('#volume');
         const output = element<HTMLOutputElement>('#volume-level');
+        const mute = element<HTMLButtonElement>('#mute');
+        let muted = false;
         if (!audio) {
-            slider.disabled = true;
+            mute.disabled = slider.disabled = true;
             output.value = 'Off';
             return;
         }
@@ -274,12 +319,23 @@ class EmulatorUI {
             if (saved !== null) slider.value = saved;
         } catch { /* Storage is optional. */ }
         const update = () => {
-            audio.setVolume(slider.valueAsNumber / 100);
-            output.value = slider.value + '%';
-            slider.style.setProperty('--level', output.value);
+            audio.setVolume(muted ? 0 : slider.valueAsNumber / 100);
+            const percent = slider.value + '%';
+            output.value = muted ? 'Off' : percent;
+            slider.style.setProperty('--level', percent);
+            mute.setAttribute('aria-pressed', String(muted));
+            mute.title = muted ? 'Unmute audio' : 'Mute audio';
         };
         update();
-        slider.addEventListener('input', update);
+        mute.addEventListener('click', event => {
+            muted = !muted;
+            update();
+            if (event.detail) this.focusGame();
+        });
+        slider.addEventListener('input', () => {
+            muted = false;
+            update();
+        });
         slider.addEventListener('change', () => {
             try { localStorage.setItem('gb_volume', slider.value); } catch { /* Session only. */ }
         });
@@ -298,7 +354,7 @@ class EmulatorUI {
                 const label = name && pads.devices.size > 1 ? `${slot} · ${name}` : name || slot;
                 device.add(new Option(label, String(index)));
             }
-            if (pads.active === null) device.add(new Option('No gamepad connected', ''));
+            if (pads.active === null) device.add(new Option('Not connected', ''));
             else device.value = String(pads.active);
             device.disabled = pads.devices.size < 2;
             element('#layout-row').hidden = pads.active === null;
@@ -341,10 +397,11 @@ class EmulatorUI {
             element('#hint').hidden = true;
             element('#metadata').hidden = false;
             this.updatePalette();
-            element('#info-title').textContent = header.title || 'Unknown';
+            const title = element('#info-title');
+            title.textContent = title.title = header.title || 'Unknown';
             element('#info-type').textContent = header.getCartTypeName();
             element('#info-mode').textContent = header.isCgbExclusive() ? 'GBC only' : machine.isCgb() ? 'GB + GBC' : 'Game Boy';
-            this.pause.disabled = this.reset.disabled = false;
+            this.eject.hidden = this.pause.disabled = this.reset.disabled = false;
             this.slot.value = '1';
             this.clearStateMessage();
             this.updatePlayback();

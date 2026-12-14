@@ -176,6 +176,14 @@ class Gameboy implements CpuBus, MapperState {
         return true;
     }
 
+    eject(): boolean {
+        // Leave the cartridge playable if its battery RAM or clock could not be saved.
+        if (!this.saveBattery()) return false;
+        this.cartridge = this.mapper = this.battery = this.gbsHeader = null;
+        this.lastLoadError = null;
+        return true;
+    }
+
     saveBattery(): boolean {
         const battery = this.battery;
         if (!battery || !(battery.ramDirty || battery.rtc?.dirty)) return true;

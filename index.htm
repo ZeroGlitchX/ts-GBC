@@ -3,46 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#e5e2ed">
+    <meta name="theme-color" content="#e5e6ea">
     <title>ts-GBC · Game Boy Color Emulator</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='1' width='24' height='30' rx='4' fill='%236450ac'/%3E%3Crect x='8' y='5' width='16' height='12' rx='1' fill='%237be0ed' stroke='%231c1b28' stroke-width='3'/%3E%3Cpath d='M8 24h7m-3.5-3.5v7' stroke='%23232131' stroke-width='2.5'/%3E%3Cpath d='M19 25l5-2' stroke='%232d2a38' stroke-width='4' stroke-linecap='round' stroke-dasharray='0 5'/%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='1' width='26' height='30' rx='4' fill='%234a4784'/%3E%3Crect x='6' y='4' width='20' height='17' rx='2' fill='%231c1c2e'/%3E%3Cpath stroke='white' stroke-width='2' d='M7 26h7m-3.5-3v6'/%3E%3Cpath stroke='%23ff527e' stroke-width='3' d='M18 27h3m1-3h3'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <main class="station">
         <section class="handheld" aria-label="Handheld console">
-            <div class="infrared" aria-hidden="true"></div>
+            <div class="housing" aria-hidden="true">
+                <span class="power">Power</span>
+                <span class="ridges"></span>
+                <span class="bits">8-BIT</span>
+            </div>
             <div class="screen-bezel">
-                <div class="power" aria-hidden="true">Power</div>
-                <div class="lcd">
+                <div class="lcd" data-display="pixel">
                     <canvas tabindex="0" aria-label="Game Boy Color screen" id="gameboy-canvas" width="160" height="144"></canvas>
-                    <button id="open-screen" aria-label="Load a ROM"></button>
+                    <button id="open-screen" aria-label="Load a ROM">
+                        <span class="prompt">Insert cartridge</span>
+                        <span class="formats">Click or drop a .gb or .gbc file</span>
+                    </button>
                     <div id="joypad-debug" class="joypad-debug hidden"></div>
                 </div>
-                <div class="imprint" aria-hidden="true">ts-GBC <span><i>C</i><i>O</i><i>L</i><i>O</i><i>R</i></span></div>
+                <div class="imprint" aria-hidden="true">
+                    <i class="spectrum"></i> Color LCD <span>160 × 144</span>
+                </div>
             </div>
-            <div class="dpad" role="group" aria-label="D-pad">
-                <div class="cross"></div>
-                <button data-key="up" aria-label="Up"></button>
-                <button data-key="right" aria-label="Right"></button>
-                <button data-key="down" aria-label="Down"></button>
-                <button data-key="left" aria-label="Left"></button>
-                <div class="pivot"></div>
+            <div class="deck">
+                <div class="dpad" role="group" aria-label="D-pad">
+                    <div class="cross"></div>
+                    <button data-key="up" aria-label="Up"></button>
+                    <button data-key="right" aria-label="Right"></button>
+                    <button data-key="down" aria-label="Down"></button>
+                    <button data-key="left" aria-label="Left"></button>
+                    <div class="pivot"></div>
+                </div>
+                <div class="actions">
+                    <button data-key="b"><span>B</span></button>
+                    <button data-key="a"><span>A</span></button>
+                </div>
+                <div class="system-keys">
+                    <button data-key="select">Select</button>
+                    <button data-key="start">Start</button>
+                </div>
             </div>
-            <div class="actions">
-                <button data-key="b"><span>B</span></button>
-                <button data-key="a"><span>A</span></button>
+            <div class="trim" aria-hidden="true">
+                <span>ts-GBC</span>
+                <i class="speaker"></i>
             </div>
-            <div class="system-keys">
-                <button data-key="select">Select</button>
-                <button data-key="start">Start</button>
-            </div>
-            <div class="speaker" aria-hidden="true"></div>
         </section>
 
         <section class="panel" aria-label="Emulator controls">
             <header>
-                <div class="eyebrow"><i class="stripes" aria-hidden="true"></i>Game Boy Color Emulator</div>
+                <div class="eyebrow"><i class="stripes" aria-hidden="true"></i>Game Boy Color</div>
                 <h1>ts-<em>GBC</em></h1>
             </header>
             <button type="button" id="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
@@ -51,18 +64,25 @@
             </button>
 
             <div id="rom-info" aria-live="polite">
-                <svg class="cart" viewBox="0 0 34 38" aria-hidden="true">
-                    <path d="M2 1h25v5h5v31H2z" fill="#d4d0e2"/>
-                    <path d="M6 12h22v16H6z" fill="#faf8ff"/>
-                    <path d="M7 6h15M9 37v-5h16v5m-12-5v5m4-5v5m4-5v5"/>
-                    <path d="M10 24l6-8h3l-6 8zm6 0 6-8h3l-6 8z" stroke="none" fill="currentColor"/>
+                <svg class="cart" viewBox="0 0 36 40" aria-hidden="true" shape-rendering="crispEdges">
+                    <path fill="#232236" d="M1 0h29v5h5v35H1z"/>
+                    <path fill="#53516e" d="M3 2h25v5h5v31H3z"/>
+                    <path fill="#a39fb9" d="M3 2h25v1H4v34H3zM7 5h18v2H7z"/>
+                    <path fill="#242337" d="M6 10h24v20H6zM8 33h20v7H8z"/>
+                    <path fill="#f4f2e9" d="M8 12h20v16H8z"/>
+                    <path fill="#c31b59" d="M8 12h20v4H8z"/>
+                    <path fill="#45445b" d="M11 26l4-8h3l-4 8zm5 0 4-8h3l-4 8zm5 0 4-8h2l-4 8z"/>
+                    <path fill="#e6c88b" d="M10 35h2v3h-2zm4 0h2v3h-2zm4 0h2v3h-2zm4 0h2v3h-2z"/>
                 </svg>
                 <div class="cart-text">
                     <strong id="info-title">No ROM loaded</strong>
-                    <span id="hint">Drop a ROM on the screen</span>
+                    <span id="hint">Drop a .gb or .gbc file here</span>
                     <span id="metadata" hidden><span id="info-mode"></span> · <span id="info-type"></span></span>
                 </div>
                 <span id="info-status" role="status">Idle</span>
+                <button id="eject" title="Eject cartridge" aria-label="Eject cartridge" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l8-10 8 10zM4 19h16"/></svg>
+                </button>
             </div>
 
             <div class="transport">
@@ -80,17 +100,28 @@
 
             <div class="settings">
                 <div class="row volume">
-                    <label for="volume">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg>
-                        Volume
-                    </label>
+                    <button id="mute" title="Mute audio" aria-label="Mute audio" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="silent" d="M16 9l6 6m0-6-6 6"/></svg>
+                    </button>
+                    <label for="volume">Volume</label>
                     <input type="range" id="volume" min="0" max="100" value="50">
                     <output id="volume-level" for="volume">50%</output>
                 </div>
                 <div class="row">
-                    <span id="palette-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2"/><path d="M8 22h8M6 8h12v7H6z"/></svg>
+                    <h2 id="display-label">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 22h8M12 18v4"/></svg>
                         Display
+                    </h2>
+                    <div class="display" role="group" aria-labelledby="display-label">
+                        <button data-mode="pixel" aria-pressed="true"><i></i>Pixel</button>
+                        <button data-mode="smooth" aria-pressed="false"><i></i>Smooth</button>
+                        <button data-mode="crt" aria-pressed="false"><i></i>CRT</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <span id="palette-label">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c3 0 2-3 1-4s0-3 2-3h3c5 0 4-11-6-11Z"/><path stroke-width="3" d="M7 12h.1M10 8h.1M15 8h.1"/></svg>
+                        Palette
                     </span>
                     <div class="palette" role="group" aria-labelledby="palette-label">
                         <button id="color" aria-pressed="true"><i></i>Color</button>
@@ -100,7 +131,7 @@
                     <span id="native-color" hidden>Native color</span>
                 </div>
                 <div class="row" id="palette-row">
-                    <label for="color-palette">Color palette</label>
+                    <label for="color-palette">Color preset</label>
                     <select id="color-palette"></select>
                 </div>
                 <div class="state-controls">
@@ -120,7 +151,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 5l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-5 5-5zM6 11h4M8 9v4M15 12h.3M18 10h.3"/></svg>
                         Gamepad
                     </label>
-                    <select id="gamepad-device" disabled><option>No gamepad connected</option></select>
+                    <select id="gamepad-device" disabled><option>Not connected</option></select>
                 </div>
                 <div class="row" id="layout-row" hidden>
                     <label for="gamepad-layout">Button layout</label>
@@ -138,10 +169,10 @@
                     <button id="debug-toggle" aria-pressed="false" aria-controls="joypad-debug">Debug <i></i></button>
                 </div>
                 <dl>
-                    <div><dt>D-pad</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
-                    <div><dt>Start</dt><dd><kbd>Enter</kbd></dd></div>
-                    <div><dt>A / B</dt><dd><kbd>Z</kbd><kbd>X</kbd></dd></div>
-                    <div><dt>Select</dt><dd><kbd>Shift</kbd></dd></div>
+                    <div><dt>D-pad</dt><dd><kbd data-control="left">←</kbd><kbd data-control="up">↑</kbd><kbd data-control="down">↓</kbd><kbd data-control="right">→</kbd></dd></div>
+                    <div><dt>Start</dt><dd><kbd data-control="start">Enter</kbd></dd></div>
+                    <div><dt>A / B</dt><dd><kbd data-control="a">Z</kbd><kbd data-control="b">X</kbd></dd></div>
+                    <div><dt>Select</dt><dd><kbd data-control="select">Shift</kbd></dd></div>
                 </dl>
             </div>
         </section>

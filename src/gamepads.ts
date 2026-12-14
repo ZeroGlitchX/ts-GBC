@@ -119,6 +119,10 @@ export class BrowserGamepads extends EventTarget {
         this.applyMask(pad ? buttonMask(pad, this.layout, this.swapPrimary) : 0);
     }
 
+    release() {
+        this.applyMask(0);
+    }
+
     private applyMask(mask: number) {
         if (mask !== this.mask) {
             this.mask = mask;

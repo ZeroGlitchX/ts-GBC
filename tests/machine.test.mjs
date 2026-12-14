@@ -26,6 +26,8 @@ test('the portable page embeds the UI, styles and standalone stereo worklet', as
     const html = await readFile(new URL('../dist/app/index.html', import.meta.url), 'utf8');
     assert.match(html, /<script type="module">/);
     assert.match(html, /<style>.*?\.handheld/s);
+    assert.match(html, /data:font\/woff2;base64,/);
+    assert.match(html, /SIL OPEN FONT LICENSE/);
     assert.match(html, /id="rom-file"/);
     assert.match(html, /id="theme-toggle"/);
     assert.doesNotMatch(html, /<(?:link|script|img)\b[^>]*\s(?:src|href)=["'](?!data:)/i);
@@ -35,6 +37,23 @@ test('the portable page embeds the UI, styles and standalone stereo worklet', as
     const worklet = Buffer.from(source, 'base64').toString('utf8');
     assert.match(worklet, /registerProcessor\(["']gb-audio-processor["']/);
     assert.doesNotMatch(worklet, /\bimport\s*[{("'*]/);
+});
+
+test('standby previews all four shades and restores the original color scene', () => {
+    const { browser, frames } = makeBrowser();
+    browser.display.redraw();
+    const original = frames.at(-1).data.slice();
+    const colorCount = () => new Set(new Uint32Array(frames.at(-1).data.buffer)).size;
+    assert.ok(colorCount() > 4);
+    browser.setDisplay('gray');
+    assert.equal(colorCount(), 4);
+    const gray = frames.at(-1).data.slice();
+    browser.setDisplay('olive');
+    assert.equal(colorCount(), 4);
+    assert.notDeepEqual(frames.at(-1).data, gray);
+    browser.setDisplay('color', 0);
+    assert.deepEqual(frames.at(-1).data, original);
+    assert.equal(browser.running, false);
 });
 
 test('scripted button input and legacy battery data survive cartridge replacement', () => {
@@ -321,6 +340,58 @@ test('a frame accounts for a mid-frame KEY1 speed switch with the LCD disabled',
     assert.ok(gb.frameDots >= 0 && gb.frameDots < 6);
     for (let i = 0; i < 8; i++) gb.runFrame();
     assert.equal(normalCycles + (gb.cpu.cycleCount - start - normalCycles) / 2, 9 * 70224 + gb.frameDots);
+});
+
+test('eject cancels playback, releases inputs and restores the standby preview', async () => {
+    const pad = { id: 'pad', index: 0, connected: true, buttons: [], axes: [-1, 0] };
+    const { browser, frames, key, pending } = makeBrowser([pad]);
+    browser.display.redraw();
+    const standby = frames.at(-1).data.slice();
+    const changes = [];
+    browser.onButtonsChanged = mask => changes.push(mask);
+    const rom = cartridge('COLOR', 0, true);
+    assert.ok(browser.loadRom(rom));
+    key('keydown', 'KeyZ');
+    browser.setPointer(1, Button.b);
+    assert.equal(changes.at(-1), Button.left | Button.a | Button.b);
+    await browser.saveState();
+    assert.ok(browser.eject());
+    assert.equal(changes.at(-1), 0);
+    assert.equal(browser.running, false);
+    assert.equal(browser.paused, false);
+    assert.equal(pending.size, 0);
+    assert.equal(browser.machine.cartridge, null);
+    assert.equal(browser.machine.mapper, null);
+    assert.deepEqual(frames.at(-1).data, standby);
+    browser.setDisplay('olive');
+    assert.notDeepEqual(frames.at(-1).data, standby);
+    assert.ok(browser.loadRom(rom));
+    await assert.rejects(browser.loadState(), /No quick save/);
+    browser.togglePause();
+    assert.ok(browser.eject());
+    assert.equal(browser.paused, false);
+    assert.equal(pending.size, 0);
+});
+
+test('eject protects unsaved battery RAM and retries without losing the game', () => {
+    const { browser, host, pending } = makeBrowser();
+    const rom = cartridge('KEEP', 3);
+    assert.ok(browser.loadRom(rom));
+    const gb = browser.machine;
+    gb.write(0, 0x0a);
+    gb.write(0xa000, 0xac);
+    const store = host.localStorage;
+    host.localStorage = { ...store, setItem: () => { throw new Error('storage full'); } };
+    assert.equal(browser.eject(), false);
+    assert.ok(browser.running);
+    assert.equal(pending.size, 1);
+    assert.equal(gb.read(0xa000), 0xac);
+    host.localStorage = store;
+    assert.ok(browser.eject());
+    assert.equal(gb.battery, null);
+    assert.ok(browser.loadRom(rom));
+    gb.write(0, 0x0a);
+    assert.equal(gb.read(0xa000), 0xac);
 });
 
 test('rapid pause, resume, replacement and reset leave one scheduled callback', () => {

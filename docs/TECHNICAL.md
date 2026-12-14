@@ -62,7 +62,7 @@ The constructor also accepts three optional services. `audio` receives stereo sa
 
 `new BrowserHost(canvas)` owns a single machine, the browser audio device, controller polling, keyboard state, frame scheduling and presentation. The page uses `host.loadRom(bytes)` to start playback after successful validation. A rejected load preserves the current playback and pause state. The host cancels the pending frame and clears queued audio on pause, stop and reset. The page owns file selection, drag-and-drop, volume, controller preferences and the optional debug overlay.
 
-[Display](../src/display.ts) owns the color startup artwork and 160 × 144 canvas. CSS scales the upright handheld to fit short screens and keeps its controls below the canvas in both orientations. Native color conversion uses a shared 128 KiB table indexed by RGB555 and a reusable 32-bit view over the canvas image. The table is initialized in RGBA byte order. Headless checks compare the PPU's completed buffer directly. The browser adapter tests check all 32,768 colors separately.
+[Display](../src/display.ts) paints the 160 × 144 canvas. The [standby scene](../src/standby.ts) supplies an RGB555 frame and a matching shade map so the palette controls work before loading a cartridge. The file picker prompt sits over the canvas and disappears on a successful load. CSS scales the upright handheld to fit short screens and keeps its controls below the canvas in both orientations. Native color conversion uses a shared 128 KiB table indexed by RGB555 and a reusable 32-bit view over the canvas image. The table is initialized in RGBA byte order. Headless checks compare the PPU's completed buffer directly. The browser adapter tests check all 32,768 colors separately.
 
 ### Save states
 

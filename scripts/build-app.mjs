@@ -4,14 +4,15 @@ import { build } from 'esbuild';
 async function bundle(entry, define) {
     const result = await build({
         entryPoints: [entry], bundle: true, minify: true, write: false,
-        target: 'es2022', format: 'esm', define
+        target: 'es2022', format: 'esm', define, loader: { '.woff2': 'dataurl' }
     });
     return result.outputFiles[0].text.trim();
 }
 
-const [template, css, worklet] = await Promise.all([
+const [template, css, fontLicense, worklet] = await Promise.all([
     readFile('index.htm', 'utf8'),
     bundle('styles.css'),
+    readFile('assets/press-start-2p-LICENSE.txt', 'utf8'),
     bundle('dist/audio-worklet.js')
 ]);
 const app = await bundle('dist/main.js', {
@@ -20,7 +21,7 @@ const app = await bundle('dist/main.js', {
 
 let html = template;
 for (const [tag, contents] of [
-    ['<link rel="stylesheet" href="styles.css">', `<style>${css}</style>`],
+    ['<link rel="stylesheet" href="styles.css">', `<style>/*\n${fontLicense.trim()}\n*/\n${css}</style>`],
     ['<script type="module" src="./dist/main.js"></script>', `<script type="module">${app}</script>`]
 ]) {
     if (!html.includes(tag)) throw new Error('Missing entry in index.htm: ' + tag);

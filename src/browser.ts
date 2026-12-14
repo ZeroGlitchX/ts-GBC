@@ -133,18 +133,27 @@ export class BrowserHost {
             this.padMask = mask;
             this.updateInput();
         });
-        canvas.addEventListener('keydown', event => {
+        const pressKey = (event: KeyboardEvent) => {
             const mask = keys[event.code] || keys[event.key] || keys[event.keyCode];
             if (!mask) return;
             event.preventDefault();
             this.heldKeys.set(event.code || event.key, mask);
             this.updateInput();
-        });
-        canvas.addEventListener('keyup', event => {
+        };
+        const releaseKey = (event: KeyboardEvent) => {
             if (!this.heldKeys.delete(event.code || event.key)) return;
             event.preventDefault();
             this.updateInput();
+        };
+        canvas.addEventListener('keydown', pressKey);
+        canvas.addEventListener('keyup', releaseKey);
+        // Let visitors try the keys at standby without capturing page controls.
+        host.addEventListener('keydown', event => {
+            if (!this.running && event.target === host.document?.body && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                pressKey(event);
+            }
         });
+        host.addEventListener('keyup', releaseKey);
         const release = () => this.releaseInput();
         canvas.addEventListener('blur', release);
         host.addEventListener('blur', release);
@@ -278,6 +287,18 @@ export class BrowserHost {
         return true;
     }
 
+    eject() {
+        if (!this.machine.eject()) return false;
+        this.stop();
+        this.quickState = undefined;
+        this.preferenceKey = null;
+        this.mode = 'color';
+        this.preset = 0;
+        this.display.setPalette(this.mode, this.preset);
+        this.display.showStandby();
+        return true;
+    }
+
     reset() {
         if (!this.machine.cartridge) return;
         this.stop();
@@ -307,6 +328,7 @@ export class BrowserHost {
     }
 
     private cancelFrame() {
+        this.gamepads.release();
         this.releaseInput();
         if (this.timer !== undefined) this.host.clearTimeout(this.timer);
         this.timer = undefined;

@@ -13,7 +13,7 @@ One Game Boy Color handheld for original Game Boy (DMG), dual-compatible and Gam
 - **DMA:** OAM DMA and CGB general-purpose and HBlank transfers with CPU stalls
 
 ### Display
-- Native 160 × 144 canvas with 2× or 3× desktop scaling and a responsive phone layout
+- Native 160 × 144 canvas that scales to 480 × 432 on desktop and fits smaller screens
 - Automatic Color boot palettes, 12 manual palettes, Olive and Gray for original Game Boy games
 - RGB555 internal format with proper 8-bit conversion
 - Double-buffered rendering for smooth output
@@ -54,7 +54,7 @@ npm ci
 npm run build
 ```
 
-Open **`dist/app/index.html`** directly in a browser or copy that single file to a static host. It includes the emulator, styles, startup artwork and stereo audio worklet. Select a local cartridge or drop it on the screen. Game ROMs and saves stay out of the build. When moving the file or switching hosts, the browser may use a different storage area for saves and preferences.
+Open **`dist/app/index.html`** directly in a browser or copy that single file to a static host. It includes the emulator, styles, startup artwork, [Press Start 2P font and license](assets/press-start-2p-LICENSE.txt), and stereo audio worklet. Select a local cartridge or drop it on the screen. Game ROMs and saves stay out of the build. When moving the file or switching hosts, the browser may use a different storage area for saves and preferences.
 
 For development, `npm run build:modules` compiles only the TypeScript modules. Run `python3 -m http.server 8000` in the project root and open `http://localhost:8000/index.htm`. Run `npm run build` again to refresh the standalone page.
 
@@ -110,7 +110,9 @@ Use the moon or sun button beside the title (beside the cartridge status on phon
 
 Tap the startup screen or **Load ROM** to choose a file. You can also drop a ROM on the display. The handheld stays upright with the controls below the screen, even when you rotate your phone. The menu sits to the right on wide screens and below the handheld on narrow screens. Slide across the D-pad to change directions or hold a diagonal. Another finger can hold A or B at the same time.
 
-The screen takes keyboard focus when a game starts or resumes. Click it to return from the page controls. You can also tab to a handheld button and hold Space or Enter.
+The screen takes keyboard focus when a game starts or resumes. Click it to return from the page controls. You can also tab to a handheld button and hold Space or Enter. The key labels light up as you use the keyboard, on-screen controls or gamepad.
+
+Use **Eject** beside the cartridge status to stop playback and return to the lighthouse. If battery RAM or clock data cannot be saved, the cartridge stays loaded so you can retry.
 
 ### Save states
 
@@ -122,22 +124,24 @@ Open a game, choose a slot in the **State** row and press **Save**. To return to
 | Numbered slot | Shift + 1–9 | 1–9 |
 
 - **Slots 1–9** persist in browser storage for each cartridge. You can rename the ROM. Different revisions have separate slots. Clearing site data removes them.
-- **Quick** works in memory even if storage is blocked. Reset keeps it. Reloading the page or opening another cartridge clears it.
+- **Quick** works in memory even if storage is blocked. Reset keeps it. Ejecting, reloading the page or opening another cartridge clears it.
 - **In-game saves** work separately. Loading a state preserves the latest battery save on disk and restores the checkpoint’s cartridge RAM in memory. Later in-game writes can update the battery save. A timer cartridge resumes its clock from the checkpoint.
 
 ### Display
 
-| Cartridge | Display |
+**Pixel** keeps sharp edges, **Smooth** blends neighboring pixels and **CRT** adds scanlines and shading. These filters work with every cartridge and the standby screen. They leave the selected palette and the original 160 × 144 pixels intact.
+
+| Cartridge | Palette |
 |---|---|
 | Game Boy | Color with automatic palette selection, or choose Olive or Gray |
 | Dual-compatible GB + GBC | Native color |
 | GBC only | Native color |
 
-For an original cartridge, **Automatic** uses the title and licensee to select the Color startup palettes. The background and two sprite palettes can all differ. Unrecognized games receive the standard fallback. The **Color palette** menu also offers the twelve combinations originally available through the D-pad and A/B at startup. Changes appear immediately, including when paused.
+For an original cartridge, **Automatic** uses the title and licensee to select the Color startup palettes. The background and two sprite palettes can all differ. Unrecognized games receive the standard fallback. The **Color preset** menu also offers the twelve combinations originally available through the D-pad and A/B at startup. Changes appear immediately, including when paused.
 
-The standby screen previews your selection. A saved choice takes precedence when opening a cartridge. With browser storage available, each original game's settings follow the ROM even if you rename the file. Changing a display preference leaves the game's clock, audio and battery save alone.
+The lighthouse scene on the standby screen previews your selection. A saved choice takes precedence when opening a cartridge. With browser storage available, each original game's settings follow the ROM even if you rename the file. Changing a display preference leaves the game's clock, audio and battery save alone.
 
-**Volume** controls playback independently of the cartridge's own mix. It starts at 50%. Set it to 0% to mute. The browser remembers your selection when local storage is available.
+**Volume** controls playback independently of the cartridge's own mix. It starts at 50%. The speaker button toggles **Mute** without moving the slider. Adjusting the slider restores sound. The browser remembers the slider level when local storage is available.
 
 ### Gamepads
 
@@ -168,6 +172,7 @@ Both layouts accept Select/Start on 8/9 or 10/11 and directions on the D-pad or 
 ts-gbc/
 ├── index.htm              # Web UI entry point
 ├── styles.css             # Responsive handheld and control panel
+├── assets/                # Press Start 2P and its license
 ├── README.md              # This file
 ├── docs/TECHNICAL.md           # Architecture documentation
 ├── dist/                  # Generated browser modules and app/index.html
@@ -177,7 +182,8 @@ ts-gbc/
 │   ├── main.ts            # Page controls, file loading and debug overlay
 │   ├── browser.ts         # Input, frame loop and saves
 │   ├── saveState.ts       # Binary checkpoint format and validation
-│   ├── display.ts         # Startup artwork, RGB555 conversion and DMG palettes
+│   ├── display.ts         # RGB555 conversion and DMG palettes
+│   ├── standby.ts         # Lighthouse scene and palette preview
 │   ├── gamepads.ts        # Game Boy and NES-compatible gamepad layouts
 │   ├── cartridge.ts       # Prepare cartridge metadata and memory
 │   ├── gameboyHeader.ts   # Cartridge header fields
