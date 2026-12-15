@@ -2,6 +2,8 @@
 
 One Game Boy Color handheld for original Game Boy (DMG), dual-compatible and Game Boy Color (CGB) cartridges. The browser chooses compatibility or native color mode from the cartridge header. The machine and browser host use strict TypeScript and build to native ES modules. The same machine runs in Node.js without a canvas, audio device or browser globals.
 
+![ts-GBC in standby with a purple handheld, a lighthouse at sunset and the color palette controls](docs/console.png)
+
 ## Features
 
 ### Core Emulation
