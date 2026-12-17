@@ -172,6 +172,12 @@ Both layouts accept Select/Start on 8/9 or 10/11 and directions on the D-pad or 
 | GBX (extended) | `.gbx` | Header selects mode |
 | Game Boy Sound | `.gbs` | Detection only |
 
+## Inside ts-GBC
+
+![The Game Boy Color CPU accesses banked memory and the cartridge. Separate display timing keeps the LCD steady at either CPU speed.](assets/gbc-architecture.svg)
+
+The cartridge header selects original Game Boy compatibility or native color mode. In double-speed mode the CPU can do more work during each scanline. The LCD still takes 456 dots per line. See the [hardware overview](docs/TECHNICAL.md#system-architecture).
+
 ## Project Structure
 
 ```
