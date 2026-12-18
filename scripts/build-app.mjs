@@ -9,10 +9,11 @@ async function bundle(entry, define) {
     return result.outputFiles[0].text.trim();
 }
 
-const [template, css, fontLicense, worklet] = await Promise.all([
+const [template, css, fontLicense, art, worklet] = await Promise.all([
     readFile('index.htm', 'utf8'),
     bundle('styles.css'),
     readFile('assets/press-start-2p-LICENSE.txt', 'utf8'),
+    readFile('assets/standby.webp', 'base64'),
     bundle('dist/audio-worklet.js')
 ]);
 const app = await bundle('dist/main.js', {
@@ -22,6 +23,7 @@ const app = await bundle('dist/main.js', {
 let html = template;
 for (const [tag, contents] of [
     ['<link rel="stylesheet" href="styles.css">', `<style>/*\n${fontLicense.trim()}\n*/\n${css}</style>`],
+    ['src="assets/standby.webp"', `src="data:image/webp;base64,${art}"`],
     ['<script type="module" src="./dist/main.js"></script>', `<script type="module">${app}</script>`]
 ]) {
     if (!html.includes(tag)) throw new Error('Missing entry in index.htm: ' + tag);

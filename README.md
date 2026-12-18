@@ -98,6 +98,12 @@ npm run test:hardware
 - Mooneye checks DMG timer, OAM DMA, interrupts, HALT, startup divider, serial alignment and LCD timing. [Mooneye revision 443f6e1](https://github.com/Gekkio/mooneye-test-suite/tree/443f6e1/acceptance)
 - RTC3Test, Mealybug and Gambatte check MBC3 clock behavior, mid-scanline graphics, CGB serial timing and speed changes. [Test ROM bundle v7.0](https://github.com/c-sp/game-boy-test-roms/releases/tag/v7.0)
 
+### Standby artwork
+
+Edit the 160 × 144 [PNG master](assets/standby.png) and export [standby.webp](assets/standby.webp) at the same dimensions. You can choose your own compression in an image editor. For a lossless export, `npm run build:art` uses ImageMagick 7 with WebP support. It checks the dimensions and pixels before replacing the WebP.
+
+Run `npm run build` to embed your WebP unchanged. Automatic color displays the decoded image. The [palette preview](src/standby.ts) preserves the lighthouse’s original background and sprite shades and uses brightness for unfamiliar colors.
+
 ## Controls
 
 Use the moon or sun button beside the title (beside the cartridge status on phones) to switch between light and dark mode. The page starts in light mode and remembers your choice when browser storage is available. The handheld and game colors stay the same. Use **Display** to change the game colors separately.
@@ -184,7 +190,7 @@ The cartridge header selects original Game Boy compatibility or native color mod
 ts-gbc/
 ├── index.htm              # Web UI entry point
 ├── styles.css             # Responsive handheld and control panel
-├── assets/                # Press Start 2P and its license
+├── assets/                # Standby artwork, font and license
 ├── README.md              # This file
 ├── docs/TECHNICAL.md           # Architecture documentation
 ├── dist/                  # Generated browser modules and app/index.html
@@ -195,7 +201,7 @@ ts-gbc/
 │   ├── browser.ts         # Input, frame loop and saves
 │   ├── saveState.ts       # Binary checkpoint format and validation
 │   ├── display.ts         # RGB555 conversion and DMG palettes
-│   ├── standby.ts         # Lighthouse scene and palette preview
+│   ├── standby.ts         # Palette mapping for standby images
 │   ├── padSetup.ts        # Device selection, live monitor and guided test
 │   ├── padBindings.ts     # Per-controller input mapping
 │   ├── gamepads.ts        # Game Boy and NES-compatible gamepad layouts

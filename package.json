@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:art": "node scripts/build-art.js",
     "build": "npm run build:modules && node scripts/build-app.mjs",
     "build:modules": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc --noEmit --strict --target ES2022 --module NodeNext --lib ES2022 --verbatimModuleSyntax src/gameboy.ts",

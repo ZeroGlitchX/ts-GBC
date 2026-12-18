@@ -166,7 +166,21 @@ class EmulatorUI {
     }
 
     private setupPalette() {
-        this.host.display.redraw();
+        const art = element<HTMLImageElement>('#standby-art');
+        const { width, height } = this.canvas;
+        // Decode away from the live screen. A late load must not replace a running game.
+        void art.decode().then(() => {
+            if (art.naturalWidth !== width || art.naturalHeight !== height) throw new Error('Invalid artwork size');
+            const surface = document.createElement('canvas');
+            surface.width = width;
+            surface.height = height;
+            const ctx = surface.getContext('2d')!;
+            ctx.drawImage(art, 0, 0);
+            this.host.display.setStandby(ctx.getImageData(0, 0, width, height));
+            this.host.display.redraw();
+        }).catch(() => {
+            if (!this.host.running) this.setStatus('Expected a 160 × 144 standby WebP', true);
+        });
         const palette = element<HTMLSelectElement>('#color-palette');
         presets.forEach((name, index) => palette.add(new Option(name, String(index))));
         const change = () => {

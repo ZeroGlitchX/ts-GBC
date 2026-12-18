@@ -1,4 +1,4 @@
-import { standby } from './standby.js';
+import { standbyShades } from './standby.js';
 import { manualPalette } from './bootRoms.js';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './gameboy.js';
 
@@ -38,8 +38,10 @@ export class Display {
     private readonly image: ImageData;
     private readonly pixels: Uint32Array;
     private readonly override = new Uint32Array(13);
-    private lastFrame: Uint16Array;
-    private lastShades: Uint8Array | null;
+    private preview?: ImageData;
+    private previewShades?: Uint8Array;
+    private lastFrame: Uint16Array | null = null;
+    private lastShades: Uint8Array | null = null;
     private recolor = false;
 
     constructor(canvas: HTMLCanvasElement) {
@@ -48,9 +50,11 @@ export class Display {
         this.context = context;
         this.image = context.createImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
         this.pixels = new Uint32Array(this.image.data.buffer, this.image.data.byteOffset, SCREEN_WIDTH * SCREEN_HEIGHT);
-        const preview = standby();
-        this.lastFrame = preview.frame;
-        this.lastShades = preview.shades;
+    }
+
+    setStandby(image: ImageData) {
+        this.preview = image;
+        this.previewShades = standbyShades(image.data);
     }
 
     setPalette(mode: DisplayMode, preset: number) {
@@ -67,22 +71,28 @@ export class Display {
     }
 
     showStandby() {
-        const { frame, shades } = standby();
-        this.present(frame, shades);
+        this.lastFrame = this.lastShades = null;
+        this.redraw();
     }
 
     redraw() {
-        this.present(this.lastFrame, this.lastShades);
+        if (this.lastFrame) this.present(this.lastFrame, this.lastShades);
+        else if (this.preview && this.previewShades) {
+            if (this.recolor) this.drawShades(this.previewShades);
+            else this.context.putImageData(this.preview, 0, 0);
+        }
+    }
+
+    private drawShades(shades: Uint8Array) {
+        for (let i = 0; i < shades.length; i++) this.pixels[i] = this.override[shades[i]];
+        this.context.putImageData(this.image, 0, 0);
     }
 
     present(frame: Uint16Array, shades: Uint8Array | null) {
         this.lastFrame = frame;
         this.lastShades = shades;
-        if (shades && this.recolor) {
-            for (let i = 0; i < frame.length; i++) this.pixels[i] = this.override[shades[i]];
-        } else {
-            for (let i = 0; i < frame.length; i++) this.pixels[i] = palette[frame[i]];
-        }
+        if (shades && this.recolor) return this.drawShades(shades);
+        for (let i = 0; i < frame.length; i++) this.pixels[i] = palette[frame[i]];
         this.context.putImageData(this.image, 0, 0);
     }
 }
